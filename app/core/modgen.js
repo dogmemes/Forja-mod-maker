@@ -7,6 +7,7 @@
   const Zip = node ? require('./zip.js') : root.ForjaZip;
   const Map_ = node ? require('./mappings.js') : root.ForjaMappings;
   const { C, L } = Map_;
+  const MobGen = node ? require('./mobgen.js') : root.ForjaMobGen;
 
   const ID_RE = /^[a-z0-9_]+$/;
   const MODID_RE = /^[a-z][a-z0-9_]{1,63}$/;
@@ -20,14 +21,15 @@
     if (['minecraft', 'forge', 'java', 'mcp'].includes(m.id)) errs.push('El ID "' + m.id + '" está reservado');
     if (!m.name) errs.push('Ponle un nombre al mod');
     const ids = new Set();
-    (p.blocks || []).concat(p.items || []).forEach(x => {
+    (p.blocks || []).concat(p.items || []).concat(p.mobs || []).forEach(x => {
       if (!ID_RE.test(x.id || '')) errs.push('"' + (x.name || x.id) + '": el ID solo puede tener minúsculas, números y _');
       else if (ids.has(x.id)) errs.push('El ID "' + x.id + '" está repetido (cada bloque e ítem necesita uno distinto)');
       ids.add(x.id);
     });
     const tbl = Map_.tableFor((p.target || {}).mc || '1.20.1');
     if (!tbl) errs.push('Por ahora Forja Mod Maker hace mods para Minecraft ' + Map_.SUPPORTED.join(', ') + ' con Forge. Tu jar es de ' + p.target.mc + '.');
-    if (!(p.blocks || []).length && !(p.items || []).length) warn.push('El mod no tiene bloques ni ítems todavía');
+    (p.mobs || []).forEach(m => { (m.vars || []).forEach(v => { if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(v)) errs.push('Variable "' + v + '" de ' + (m.name || m.id) + ': usa solo letras sin tilde, números y _'); }); });
+    if (!(p.blocks || []).length && !(p.items || []).length && !(p.mobs || []).length) warn.push('El mod no tiene bloques, ítems ni mobs todavía');
     return { errs, warn };
   }
 
@@ -150,12 +152,16 @@
       regs.push((c) => { c.getstatic(main, 'ITEMS', DR).ldc(it.id); newInit(c, si); c.invokevirtual(C.DR, 'register', '(Ljava/lang/String;Ljava/util/function/Supplier;)' + RO).putstatic(main, 'I' + i, RO); });
     });
 
-    // pestaña creativa propia con todo lo del mod
+    // mobs (entidades, huevos, atributos, aparición, dibujo y programación)
     const tabItems = blocks.map((b, i) => 'BI' + i).concat(items.map((x, i) => 'I' + i));
+    const extraRegisters = [], ctorHooks = [];
+    if (MobGen) MobGen.build(p, { modid, pkg, main, classes, supplier, fields, regs, ctorHooks, tabItems, extraRegisters, roGet });
+
+    // pestaña creativa propia con todo lo del mod
     const tab = p.tab && p.tab.enabled !== false && tabItems.length;
     if (tab) {
       let iconField = tabItems[0];
-      const iconRef = p.tab.icon; if (iconRef) { const bi = blocks.findIndex(b => b.id === iconRef), ii = items.findIndex(x => x.id === iconRef); if (bi >= 0) iconField = 'BI' + bi; else if (ii >= 0) iconField = 'I' + ii; }
+      const iconRef = p.tab.icon; if (iconRef && iconField) { const bi = blocks.findIndex(b => b.id === iconRef), ii = items.findIndex(x => x.id === iconRef); if (bi >= 0) iconField = 'BI' + bi; else if (ii >= 0) iconField = 'I' + ii; }
       const icon = supplier('IconoPestana', (c) => { c.anew(C.ItemStack).dup(); roGet(c, iconField, C.ItemLike); c.invokespecial(C.ItemStack, '<init>', '(' + L(C.ItemLike) + ')V'); });
       const gen = new ClassFile(pkg + 'ItemsPestana', null, [C.TabGen], PUB | ACC.SUPER | ACC.FINAL); gen.defaultInit();
       gen.method(PUB, T['TabGen.accept'], '(' + L(C.TabParams) + L(C.TabOut) + ')V', (c) => {
@@ -181,19 +187,22 @@
     mc.annotate(C.ModAnn, { value: modid });
     mc.field(PSF, 'MODID', 'Ljava/lang/String;');
     mc.field(PSF, 'BLOCKS', DR).field(PSF, 'ITEMS', DR).field(PSF, 'TABS', DR);
+    extraRegisters.forEach(([f]) => mc.field(PSF, f, DR));
     fields.forEach(f => mc.field(PS, f, RO));
     mc.method(ACC.STATIC, '<clinit>', '()V', (c) => {
       c.ldc(modid).putstatic(main, 'MODID', 'Ljava/lang/String;');
       c.getstatic(C.FR, 'BLOCKS', L(C.IFR)).ldc(modid).invokestatic(C.DR, 'create', '(' + L(C.IFR) + 'Ljava/lang/String;)' + DR).putstatic(main, 'BLOCKS', DR);
       c.getstatic(C.FR, 'ITEMS', L(C.IFR)).ldc(modid).invokestatic(C.DR, 'create', '(' + L(C.IFR) + 'Ljava/lang/String;)' + DR).putstatic(main, 'ITEMS', DR);
       c.getstatic(C.Registries, T['Registries.CREATIVE_MODE_TAB'], L(C.ResourceKey)).ldc(modid).invokestatic(C.DR, 'create', '(' + L(C.ResourceKey) + 'Ljava/lang/String;)' + DR).putstatic(main, 'TABS', DR);
+      extraRegisters.forEach(([f, reg]) => c.getstatic(C.FR, reg, L(C.IFR)).ldc(modid).invokestatic(C.DR, 'create', '(' + L(C.IFR) + 'Ljava/lang/String;)' + DR).putstatic(main, f, DR));
       regs.forEach(r => r(c));
       c.ret();
     });
     mc.method(PUB, '<init>', '()V', (c) => {
       c.aload(0).invokespecial('java/lang/Object', '<init>', '()V');
       c.invokestatic(C.FMLCtx, 'get', '()' + L(C.FMLCtx)).invokevirtual(C.FMLCtx, 'getModEventBus', '()' + L(C.Bus)).astore(1);
-      ['BLOCKS', 'ITEMS', 'TABS'].forEach(f => { c.getstatic(main, f, DR).aload(1).invokevirtual(C.DR, 'register', '(' + L(C.Bus) + ')V'); });
+      ['BLOCKS', 'ITEMS', 'TABS'].concat(extraRegisters.map(x => x[0])).forEach(f => { c.getstatic(main, f, DR).aload(1).invokevirtual(C.DR, 'register', '(' + L(C.Bus) + ')V'); });
+      ctorHooks.forEach(h => h(c));
       c.ret();
     }, 2);
     classes.push(mc);
@@ -258,6 +267,7 @@
       files.push({ name: A + 'models/item/' + it.id + '.json', data: json({ parent: ['sword', 'pickaxe', 'axe', 'shovel', 'hoe'].includes(it.kind) || it.handheld ? 'minecraft:item/handheld' : 'minecraft:item/generated', textures: { layer0: texPath('item', it.id) } }) });
     });
     if (p.tab && p.tab.enabled !== false) lang['itemGroup.' + modid + '.pestana'] = p.tab.name || p.mod.name;
+    if (MobGen) MobGen.resources(p, files, dataUrlBytes, json, lang);
     // idiomas: el mismo texto en español e inglés (Minecraft usa en_us si no encuentra el tuyo)
     ['en_us', 'es_es', 'es_mx', 'es_ar', 'es_cl'].forEach(l => files.push({ name: A + 'lang/' + l + '.json', data: json(lang) }));
     // etiquetas: qué herramienta lo rompe y de qué nivel

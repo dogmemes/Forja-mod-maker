@@ -33,3 +33,22 @@ module.exports = {
     { id: 'rubi_horno', type: 'smelting', input: 'mena_de_rubi', result: 'rubi', xp: 1, time: 200 }
   ]
 };
+// mobs de ejemplo con programación
+module.exports.mobs = [
+  { id: 'zombi_de_rubi', name: 'Zombi de rubí', base: 'zombie', texture: 't', health: 30, damage: 5, speed: 0.28, armor: 4, scale: 1.3, vars: ['enojo'],
+    egg: { c1: '#e0303a', c2: '#333333' }, spawn: { enabled: true, weight: 30, min: 1, max: 3 }, drops: { list: [{ item: 'rubi', min: 0, max: 2, chance: 60 }] },
+    events: {
+      tick: [{ t: 'if', cond: { k: 'and', a: { k: 'cmp', op: '<', a: { k: 'health' }, b: { k: 'num', v: 10 } }, b: { k: 'night' } }, then: [{ t: 'heal', v: 1 }], else: [] }],
+      every: [{ n: 20, list: [
+        { t: 'if', cond: { k: 'cmp', op: '<', a: { k: 'dist' }, b: { k: 'num', v: 6 } }, then: [{ t: 'say', text: 'Estoy en {x}, {y}, {z} con {vida} de vida (a {dist} bloques). Enojo: {enojo}' }, { t: 'set', var: 'enojo', op: '+=', v: { k: 'num', v: 1 } }], else: [{ t: 'jump', v: 0.5 }] },
+        { t: 'if', cond: { k: 'or', a: { k: 'cmp', op: '>=', a: { k: 'var', name: 'enojo' }, b: { k: 'num', v: 3 } }, b: { k: 'not', a: { k: 'ground' } } }, then: [{ t: 'effect', who: 'self', effect: 'minecraft:speed', secs: 5, level: 2 }, { t: 'set', var: 'enojo', op: '=', v: { k: 'num', v: 0 } }] }
+      ] }],
+      hurt: [{ t: 'if', cond: { k: 'chance', p: 30 }, then: [{ t: 'tp', x: { k: 'op', op: '-', a: { k: 'rand' }, b: { k: 'num', v: 50 } }, y: 0, z: 3 }, { t: 'sound', sound: 'minecraft:entity.enderman.teleport' }] }],
+      attack: [{ t: 'effect', who: 'target', effect: 'minecraft:poison', secs: 3, level: 1 }, { t: 'fire', who: 'target', secs: 2 }],
+      death: [{ t: 'explode', power: 2, blocks: false }, { t: 'lightning' }, { t: 'summon', entity: 'minecraft:zombie', count: 2 }, { t: 'drop', item: 'rubi', count: 3 }],
+      interact: [{ t: 'say', to: 'player', text: '¡No me toques!' }, { t: 'repeat', n: { k: 'num', v: 3 }, body: [{ t: 'jump', v: 0.3 }] }]
+    } },
+  { id: 'vaca_dorada', name: 'Vaca dorada', base: 'cow', health: 20, speed: 0.25, spawn: { enabled: true, weight: 8 }, drops: { mode: 'base' },
+    events: { interact: [{ t: 'drop', item: 'minecraft:gold_nugget' }, { t: 'say', to: 'player', text: 'Muu' }] } },
+  { id: 'aranita', name: 'Arañita', base: 'spider', scale: 0.5, health: 6, egg: { enabled: false } }
+];

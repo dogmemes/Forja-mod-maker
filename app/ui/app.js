@@ -59,7 +59,7 @@ function newProject(name) {
   const f = Store.forge() || { mc: '1.20.1', forge: '47.3.0' };
   const id = slug(name).replace(/^[^a-z]+/, '') || 'mi_mod';
   return { uid: uid(), format: 1, mod: { id: id.slice(0, 40), name, version: '1.0.0', author: '', description: '', license: 'Todos los derechos reservados', logo: '' },
-    target: { mc: f.mc, forge: f.forge }, tab: { enabled: true, name, icon: '' }, textures: {}, blocks: [], items: [], recipes: [] };
+    target: { mc: f.mc, forge: f.forge }, tab: { enabled: true, name, icon: '' }, textures: {}, blocks: [], items: [], mobs: [], recipes: [] };
 }
 
 // ================= pantalla de inicio =================
@@ -115,7 +115,7 @@ function importProject() {
       let txt;
       if (/\.jar$/i.test(f.name)) { const z = ForjaZip.readZip(new Uint8Array(await f.arrayBuffer())); txt = await z.text('forja/proyecto.forjamod'); if (!txt) throw new Error('ese jar no fue hecho con Forja Mod Maker'); toast('Ojo: un jar no guarda las texturas del proyecto completo'); }
       else txt = await f.text();
-      const p = JSON.parse(txt); if (!p.mod) throw new Error('no es un proyecto'); p.uid = uid(); p.textures = p.textures || {}; p.blocks = p.blocks || []; p.items = p.items || []; p.recipes = p.recipes || []; p.target = p.target || { mc: '1.20.1', forge: '47.3.0' }; p.tab = p.tab || { enabled: true, name: p.mod.name };
+      const p = JSON.parse(txt); if (!p.mod) throw new Error('no es un proyecto'); p.uid = uid(); p.textures = p.textures || {}; p.blocks = p.blocks || []; p.items = p.items || []; p.recipes = p.recipes || []; p.mobs = p.mobs || []; p.target = p.target || { mc: '1.20.1', forge: '47.3.0' }; p.tab = p.tab || { enabled: true, name: p.mod.name };
       Store.save(p); openProject(p);
     } catch (e) { alert('No se pudo abrir: ' + e.message); } };
   document.body.append(i); i.click();
@@ -138,6 +138,12 @@ function ejemploProyecto() {
   p.recipes.push({ id: 'manzana_de_rubi', type: 'shaped', grid: ['rubi', 'rubi', 'rubi', 'rubi', 'minecraft:apple', 'rubi', 'rubi', 'rubi', 'rubi'], result: 'manzana_de_rubi', count: 1 });
   p.recipes.push({ id: 'casco_de_rubi', type: 'shaped', grid: ['rubi', 'rubi', 'rubi', 'rubi', '', 'rubi', '', '', ''], result: 'casco_de_rubi', count: 1 });
   p.recipes.push({ id: 'rubi_horno', type: 'smelting', input: 'mena_de_rubi', result: 'rubi', xp: 1, time: 200 });
+  { const k = uid(); p.textures[k] = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; c.getContext('2d').putImageData(new ImageData(mobPixels('zombie', '#c0303a', 64, 64), 64, 64), 0, 0); return c.toDataURL('image/png'); })();
+    p.mobs.push({ id: 'zombi_de_rubi', name: 'Zombi de rubí', base: 'zombie', texture: k, health: 30, damage: 5, speed: 0.26, armor: 2, scale: 1.2, vars: ['enojo'], egg: { c1: '#e0303a', c2: '#3b3b3b' },
+      spawn: { enabled: true, dimension: 'overworld', weight: 20, min: 1, max: 2 }, drops: { mode: 'list', list: [{ item: 'rubi', min: 0, max: 2, chance: 50 }] },
+      events: { tick: [], every: [{ n: 40, list: [{ t: 'if', cond: { k: 'cmp', op: '<', a: { k: 'dist' }, b: { k: 'num', v: 8 } }, then: [{ t: 'say', text: '¡Te veo! Estoy en {x}, {y}, {z}', r: 16 }], else: [] }] }],
+        hurt: [{ t: 'if', cond: { k: 'cmp', op: '<', a: { k: 'health' }, b: { k: 'num', v: 10 } }, then: [{ t: 'effect', who: 'self', effect: 'minecraft:speed', secs: 5, level: 2 }, { t: 'tp', rel: true, x: { k: 'num', v: 4 }, y: 0, z: 0 }], else: [] }],
+        death: [{ t: 'lightning' }, { t: 'drop', item: 'rubi', count: 1 }], attack: [{ t: 'effect', who: 'target', effect: 'minecraft:poison', secs: 3, level: 1 }], interact: [] } }); }
   p.tab.icon = 'rubi'; p.tab.name = 'Rubíes';
   p.mod.logo = p.textures[p.items[0].texture];
   Store.save(p); return p;
@@ -159,15 +165,15 @@ function topBar() {
 function confirmLeave() { Store.save(P); renderHome(); }
 
 // ================= editor =================
-function openProject(p) { if (!p) return; P = p; TAB = 'mod'; SEL = null; const f = Store.forge(); if (f && f.ok) P.target = { mc: f.mc, forge: f.forge }; renderEditor(); }
+function openProject(p) { if (!p) return; P = p; P.mobs = P.mobs || []; TAB = 'mod'; SEL = null; const f = Store.forge(); if (f && f.ok) P.target = { mc: f.mc, forge: f.forge }; renderEditor(); }
 function renderEditor() {
   const app = document.getElementById('app'); app.innerHTML = '';
   app.append(topBar());
-  const tabs = [['mod', '⚙️', 'Mod'], ['blocks', '🧱', 'Bloques', P.blocks.length], ['items', '💎', 'Ítems', P.items.length], ['recipes', '🛠️', 'Recetas', P.recipes.length], ['tab', '📑', 'Pestaña'], ['export', '📦', 'Exportar']];
+  const tabs = [['mod', '⚙️', 'Mod'], ['blocks', '🧱', 'Bloques', P.blocks.length], ['items', '💎', 'Ítems', P.items.length], ['mobs', '🧟', 'Mobs', (P.mobs || []).length], ['recipes', '🛠️', 'Recetas', P.recipes.length], ['tab', '📑', 'Pestaña'], ['export', '📦', 'Exportar']];
   app.append(el('div', { id: 'side' }, ...tabs.map(([k, ic, n, cnt]) => el('button', { class: TAB === k ? 'on' : '', onclick: () => { TAB = k; SEL = null; renderEditor(); } }, ic + ' ' + n, cnt != null ? el('span', { class: 'n' }, cnt) : null)),
     el('div', { style: 'flex:1' }), el('button', { onclick: confirmLeave }, '🏠 Mis mods')));
   const main = el('div', { id: 'main' }); app.append(main);
-  ({ mod: pageMod, blocks: pageBlocks, items: pageItems, recipes: pageRecipes, tab: pageTab, export: pageExport })[TAB](main);
+  ({ mod: pageMod, blocks: pageBlocks, items: pageItems, mobs: pageMobs, recipes: pageRecipes, tab: pageTab, export: pageExport })[TAB](main);
 }
 
 // campos
@@ -211,7 +217,7 @@ const KIND_N = { basic: 'Normal', food: 'Comida', sword: 'Espada', pickaxe: 'Pic
 function itemCard(it, i) {
   return el('div', { class: 'card', onclick: () => { SEL = { kind: 'item', idx: i }; renderEditor(); } }, el('span', { class: 'tag' }, (KIND_N[it.kind] || 'Normal').toUpperCase()), el('img', { class: 'icon64 pix', src: P.textures[it.texture] || '' }), el('b', {}, it.name || it.id), el('small', {}, it.id));
 }
-function uniqueId(base) { let id = slug(base), n = 2; const used = new Set(P.blocks.concat(P.items).map(x => x.id)); while (used.has(id)) id = slug(base) + '_' + n++; return id; }
+function uniqueId(base) { let id = slug(base), n = 2; const used = new Set(P.blocks.concat(P.items, P.mobs || []).map(x => x.id)); while (used.has(id)) id = slug(base) + '_' + n++; return id; }
 
 // ---------- página: Bloques ----------
 const SOUND_N = { STONE: 'Piedra', WOOD: 'Madera', METAL: 'Metal', GLASS: 'Vidrio', GRAVEL: 'Grava', GRASS: 'Pasto', SAND: 'Arena', WOOL: 'Lana', SNOW: 'Nieve', ANVIL: 'Yunque', SLIME_BLOCK: 'Slime', HONEY_BLOCK: 'Miel', AMETHYST: 'Amatista', COPPER: 'Cobre', DEEPSLATE: 'Pizarra profunda', DEEPSLATE_BRICKS: 'Ladrillos de pizarra', NETHERRACK: 'Netherrack', NETHER_BRICKS: 'Ladrillos del Nether', NETHER_ORE: 'Mena del Nether', NETHERITE_BLOCK: 'Netherita', ANCIENT_DEBRIS: 'Escombros ancestrales', BONE_BLOCK: 'Hueso', MOSS: 'Musgo', SCULK: 'Sculk', MUD: 'Barro', CHERRY_WOOD: 'Madera de cerezo', CHAIN: 'Cadena', LANTERN: 'Farol', LADDER: 'Escalera', CORAL_BLOCK: 'Coral', BAMBOO: 'Bambú', CROP: 'Cultivo', TUFF: 'Toba', CALCITE: 'Calcita', BASALT: 'Basalto', SOUL_SAND: 'Arena de almas' };
@@ -409,7 +415,7 @@ function pageExport(main) {
   main.append(el('div', { class: 'panel' }, el('h2', {}, 'Crear el mod'),
     !f ? el('div', { class: 'warn' }, 'Aún no elegiste el jar de Forge (pantalla de inicio). Se usará Minecraft ' + P.target.mc + ' / Forge ' + P.target.forge + '.') : null,
     ...v.errs.map(e => el('div', { class: 'err' }, '✗ ' + e)), ...v.warn.map(e => el('div', { class: 'warn' }, '⚠ ' + e)),
-    !v.errs.length ? el('div', { class: 'ok' }, `✔ Todo listo: ${P.blocks.length} bloques, ${P.items.length} ítems, ${P.recipes.length} recetas. Para Minecraft ${P.target.mc} con Forge ${P.target.forge}+.`) : null,
+    !v.errs.length ? el('div', { class: 'ok' }, `✔ Todo listo: ${P.blocks.length} bloques, ${P.items.length} ítems, ${(P.mobs || []).length} mobs, ${P.recipes.length} recetas. Para Minecraft ${P.target.mc} con Forge ${P.target.forge}+.`) : null,
     el('div', { class: 'row' },
       el('button', { class: 'jb big', disabled: v.errs.length > 0, onclick: () => exportJar(false) }, '⬇ Crear ' + P.mod.id + '-' + (P.mod.version || '1.0.0') + '.jar'),
       NATIVE ? el('button', { class: 'jb big blue', disabled: v.errs.length > 0, onclick: () => exportJar(true) }, '▶ Instalar en .minecraft/mods') : null,

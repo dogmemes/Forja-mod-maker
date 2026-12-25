@@ -154,3 +154,25 @@ input, select, textarea { font: inherit; }
   .px canvas.paint { width: 320px; height: 320px; }
   #top .logo span { display: none; }
 }
+
+/* programación con bloques (estilo Forja) */
+.bev { background: #65cbef; border: 2px solid #000; border-radius: 10px; padding: 10px; margin-bottom: 12px; background-image: radial-gradient(rgba(255,255,255,.35) 1.5px, transparent 1.5px); background-size: 18px 18px; }
+.bevh { display: inline-flex; align-items: center; gap: 6px; background: #65ef99; border: 2px solid #000; border-radius: 10px 10px 10px 0; padding: 7px 12px; font-weight: 900; margin-bottom: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.bevh input { border: 2px solid #000; border-radius: 6px; padding: 2px 6px; font-weight: 800; }
+.bx { background: #ff7a8a; border: 2px solid #000; border-radius: 6px; font-weight: 900; margin-left: 8px; }
+.blist { display: flex; flex-direction: column; gap: 3px; padding-left: 6px; border-left: 6px solid rgba(0,0,0,.12); }
+.blk { background: var(--c); border: 2px solid #000; border-radius: 9px; padding: 5px 8px; box-shadow: 0 3px 0 rgba(0,0,0,.3); color: #fff; max-width: 100%; }
+.bl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 32px; }
+.bw { font-weight: 900; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+.blk select, .blk input { border: 2px solid rgba(0,0,0,.6); border-radius: 8px; padding: 3px 6px; font-weight: 700; background: #fff; color: #000; }
+.blk select.mini { width: 26px; padding: 3px 0; }
+.btxt { width: 300px; max-width: 100%; }
+.bval, .bcond { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; background: rgba(255,255,255,.22); border-radius: 10px; padding: 2px 4px; }
+.bcond { background: rgba(0,0,0,.18); }
+.bin { margin: 4px 0 4px 14px; background: rgba(255,255,255,.18); border-radius: 8px; padding: 4px; }
+.btools { margin-left: auto; display: inline-flex; gap: 2px; }
+.btools button { background: rgba(255,255,255,.85); border: 2px solid #000; border-radius: 6px; font-size: 11px; padding: 2px 6px; font-weight: 900; }
+.badd { align-self: flex-start; background: #fff; border: 2px dashed #000; border-radius: 8px; padding: 4px 10px; font-weight: 900; }
+.blk-pick { background: var(--c); color: #fff; border: 2px solid #000; border-radius: 8px; padding: 8px 12px; font-weight: 900; text-shadow: 0 1px 0 rgba(0,0,0,.4); box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.blk .slot { width: 44px; height: 44px; } .blk .slot img { width: 32px; height: 32px; }
+.blk .tog { color: #fff; }
