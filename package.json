@@ -1,0 +1,27 @@
+{
+  "name": "forja-mod-maker",
+  "productName": "Forja Mod Maker",
+  "version": "1.0.0",
+  "description": "Haz mods de Minecraft Forge sin programar. Solo necesitas el jar de Forge.",
+  "author": "alias",
+  "license": "UNLICENSED",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "electron .",
+    "verificar": "node tools/verificar.js",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.forja.modmaker",
+    "productName": "Forja Mod Maker",
+    "files": ["app/**/*", "!app/**/*.map"],
+    "directories": { "output": "dist" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }], "icon": "tools/icono.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "Forja Mod Maker" },
+    "portable": { "artifactName": "ForjaModMaker-portable-${version}.exe" }
+  }
+}
